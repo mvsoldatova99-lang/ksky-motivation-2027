@@ -92,7 +92,12 @@
 .budget-table{min-width:1240px;margin-top:20px}
 .budget-table th,.budget-table td{padding:12px 8px}
 .budget-table input{min-width:105px;max-width:145px}
-.budget-table select{min-width:130px}
+.budget-table select{min-width:145px}
+.budget-table .number-control{margin-top:0;min-width:145px;max-width:160px}
+.budget-table .number-control input{width:100%;max-width:none}
+.budget-annual-info{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:10px}
+.budget-annual-info h3{margin:0 0 8px;font-size:16px}
+.budget-annual-info p{margin:6px 0}
 .budget-table .budget-private input{min-width:210px}
 .budget-table .budget-amount{white-space:nowrap;font-variant-numeric:tabular-nums}
 .budget-table tfoot th,.budget-table tfoot td{border-top:1px solid var(--line);font-weight:600;padding-top:16px}
@@ -367,7 +372,8 @@
   <div class="document budget-document">
     <h2>Бюджет отдела при 100% выполнения</h2>
     <p class="micro">Расчёт на 12 месяцев. Добавляйте сотрудников и выбирайте их роли. Итог — сумма выплат сотрудникам. Для всех строк используйте единую базу окладов, например суммы до НДФЛ.</p>
-    <p class="micro">Выберите текущий грейд РП. Оклад берётся по нижней границе диапазона с индексацией из калькулятора РП, его можно уточнить вручную. Квартальная премия рассчитывается по настройкам роли при 100% выполнения. Обе премии можно изменить вручную. Для РП уникальных проектов заполните квартальную и годовую премии вручную. Для остальных ролей очистка ручного значения возвращает расчёт по модели. В процентном варианте РП автоматическая годовая сумма использует план из его калькулятора, для персонального бюджета её можно уточнить вручную.</p>
+    <p class="micro">Выберите текущий грейд РП или «Без грейда». Для грейдов оклад берётся по нижней границе диапазона с индексацией из калькулятора РП, его можно уточнить вручную. Для позиции без грейда укажите оклад вручную. Квартальная премия рассчитывается по настройкам роли при 100% выполнения. Обе премии можно изменить вручную. Для РП уникальных проектов заполните квартальную и годовую премии вручную. Для остальных ролей очистка ручного значения возвращает расчёт по модели. В процентном варианте РП автоматическая годовая сумма использует план из его калькулятора, для персонального бюджета её можно уточнить вручную.</p>
+    <div class="budget-annual-info" id="budget-rp-annual-info" aria-live="polite"></div>
     <label class="indexation-toggle budget-name-toggle"><input type="checkbox" id="budget-show-names"><span>Показать поля ФИО на время работы</span></label>
     <p class="micro">ФИО хранятся только в памяти открытой вкладки. При перезагрузке, скачивании HTML и печати используются коды позиций. Грейды и суммы сохраняются в этом браузере.</p>
     <div class="budget-add"><label class="form-label">Роль новой позиции<select class="form-select" id="budget-new-kind"><option value="b2g">РП B2G</option><option value="unique">РП уникальных проектов</option><option value="teamlead">Тимлид РП</option><option value="sales">Менеджер по продажам</option></select></label><button class="action" type="button" id="budget-add-person">Добавить сотрудника</button></div><div class="table-responsive"><table class="table budget-table" id="department-budget-table"></table></div>
@@ -1276,7 +1282,7 @@ window.createRoleCalc=function(cfg){
     {id:'teamlead',code:'ТЛ-01',kind:'teamlead'},
     {id:'sales',code:'ПР-01',kind:'sales'}
   ];
-  const grades={rp1:'РП I',rp2:'РП II',rp3:'РП III'};
+  const grades={none:'Без грейда',rp1:'РП I',rp2:'РП II',rp3:'РП III'};
   const clone=value=>JSON.parse(JSON.stringify(value));
   const money=value=>Number.isFinite(value)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(value))+' ₽':'—';
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -1309,7 +1315,7 @@ window.createRoleCalc=function(cfg){
     const model=models[kinds[row.kind].role];
     const source=model.state();
     if(kinds[row.kind].role!=='rp')return model.calc(source).salary;
-    if(!grades[row.grade])return null;
+    if(!grades[row.grade]||row.grade==='none')return null;
     const key={rp1:'salary1',rp2:'salary2',rp3:'salary3'}[row.grade];
     return Math.round(doc.data.gradeIncome[key]*(1+(source.salary.indexOn?source.salary.indexRate:0)/100));
   }
@@ -1334,9 +1340,28 @@ window.createRoleCalc=function(cfg){
   }
 
   function input(row,field,label,value){
-    return '<input class="form-control" type="number" min="0" step="1000" data-budget-field="'+field+'" data-budget-row="'+esc(row.id)+'" aria-label="'+label+' · '+esc(row.code)+'" value="'+(value??'')+'">';
+    return '<span class="number-control"><input class="form-control" type="number" min="0" step="1000" data-budget-field="'+field+'" data-budget-row="'+esc(row.id)+'" aria-label="'+label+' · '+esc(row.code)+'" value="'+(value??'')+'">'
+      +'<span class="number-step-buttons">'+[1,-1].map(direction=>'<button type="button" class="number-step" tabindex="-1" data-budget-step="'+direction+'" aria-label="'+(direction>0?'Увеличить':'Уменьшить')+' '+label.toLowerCase()+' на 1 000">'+(direction>0?'▴':'▾')+'</button>').join('')+'</span></span>';
+  }
+  function renderAnnualInfo(){
+    const upsell=models.rp.state().upsell;
+    const percent=upsell.model==='percent';
+    const plan=Number(upsell.annual.plan);
+    const atPlan=models.rp.annualAtPlan();
+    const rate=value=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(value)+'%';
+    const formula=percent
+      ?(plan>0?'План из калькулятора РП: '+money(plan)+'. При 100% выполнения: ('+money(plan)+' − 50% плана) × '+rate(upsell.rates.base)+' = '+money(atPlan)+'.':'Для расчёта введите годовой план допродаж в калькуляторе РП или задайте годовую премию вручную в строке сотрудника.')
+      :'При 100% выполнения — 150 000 ₽ по согласованной сетке. Это фиксированная точка шкалы, она не рассчитывается из суммы плана. Максимум — 200 000 ₽ при выполнении от 120%.';
+    const growth=percent
+      ?'Выше 100% бонус продолжает расти без потолка. Ставки применяются к отдельным частям выручки: от 50 до 120% плана — '+rate(upsell.rates.base)+', от 120 до 150% — '+rate(upsell.rates.next)+', от 150 до 200% — '+rate(upsell.rates.high)+', выше 200% — '+rate(upsell.rates.above)+'. Процентная модель требует повторного согласования.'
+      :'Для проверки предложения Олега выберите «Процентная модель · к согласованию» в разделе годового бонуса калькулятора РП.';
+    document.getElementById('budget-rp-annual-info').innerHTML='<h3>Годовая премия РП в бюджете</h3>'
+      +'<p><strong>Выбрано: '+(percent?'процентная модель без потолка · к согласованию':'согласованная сетка с потолком')+'</strong></p>'
+      +'<p class="micro">'+formula+'</p><p class="micro">'+growth+'</p>'
+      +'<p class="micro">Этот бюджет показывает 100% выполнения, а не максимальную выплату при перевыполнении. План и ставки берутся из калькулятора РП и используются для всех строк РП B2G без ручной суммы. Для личного плана сотрудника укажите рассчитанный годовой бонус вручную. Значение с пометкой «Вручную» не меняется при переключении модели. Для РП уникальных проектов обе премии всегда вводятся вручную. Потери в плановый бюджет при 100% не включены.</p>';
   }
   function render(){
+    renderAnnualInfo();
     const amounts=[];
     const privateHidden=showNames.checked?'':' hidden';
     const rows=state.rows.map(row=>{
@@ -1384,7 +1409,7 @@ window.createRoleCalc=function(cfg){
     if(!row)return;
     if(input.dataset.budgetGrade){
       row.grade=input.value;
-      row.monthlyOverride=null;
+      if(row.grade!=='none')row.monthlyOverride=null;
     }else if(input.dataset.budgetKind){
       row.kind=input.value;
     }else if(['monthlyOverride','quarterlyOverride','annualOverride'].includes(input.dataset.budgetField)){
@@ -1395,6 +1420,14 @@ window.createRoleCalc=function(cfg){
     save();
   });
   root.addEventListener('click',event=>{
+    const step=event.target.closest('[data-budget-step]');
+    if(step){
+      event.preventDefault();
+      const input=step.closest('.number-control').querySelector('input');
+      input.value=String(Math.max(0,(Number(input.value)||0)+Number(step.dataset.budgetStep)*1000));
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      return;
+    }
     const button=event.target.closest('[data-budget-remove]');
     if(!button)return;
     state.rows=state.rows.filter(row=>row.id!==button.dataset.budgetRemove);
