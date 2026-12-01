@@ -97,8 +97,10 @@
 .budget-table .budget-amount{white-space:nowrap;font-variant-numeric:tabular-nums}
 .budget-table tfoot th,.budget-table tfoot td{border-top:1px solid var(--line);font-weight:600;padding-top:16px}
 .budget-name-toggle{margin:16px 0 8px}
+.budget-add{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0 8px}
+.budget-add .form-label{margin:0;min-width:230px}
 .budget-totals{margin-top:24px}
-@media print{.budget-private,.budget-name-toggle{display:none!important}.budget-document{border:0;padding:0}.budget-table{min-width:0;font-size:9px}.budget-table input,.budget-table select{min-width:0;max-width:90px;font-size:9px}.budget-table th,.budget-table td{padding:7px 3px}}
+@media print{.budget-private,.budget-name-toggle,.budget-add{display:none!important}.budget-document{border:0;padding:0}.budget-table{min-width:0;font-size:9px}.budget-table input,.budget-table select{min-width:0;max-width:90px;font-size:9px}.budget-table th,.budget-table td{padding:7px 3px}}
 .grades-document li+li{margin-top:8px}
 @media(max-width:740px){.grades-levels{grid-template-columns:1fr}.role-tab{padding-inline:12px}}
 @media print{#grades-workspace[hidden],#rp-workspace:has(> #grades-workspace:not([hidden])) > .tab-panel:not(#grades-workspace){display:none!important}.grades-levels{display:block}.grades-level{break-inside:avoid;margin-bottom:8px}.grades-matrix{min-width:0}.grades-matrix tr{break-inside:avoid}}
@@ -133,9 +135,18 @@
 <div class="compact-pair"><label class="form-label">Порог, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="revenue.threshold" data-increment="5"></label><label class="form-label">Потолок, %<input class="form-control" type="number" min="100" step="any" data-s="revenue.cap" data-increment="5"></label></div>
 <label class="form-label">Если план квартала 0<select class="form-select" data-s="revenue.zeroPlan"><option value="none">Не выплачивать</option><option value="carry">Перенести фонд дальше</option></select></label></div>
 <div class="setting-group"><p class="setting-title">5. Допродажи · год <button class="info-button" data-help="upsell" type="button" aria-label="О годовом бонусе за допродажи">i</button></p>
+<label class="form-label">Модель годового бонуса<select class="form-select" data-s="upsell.model"><option value="schedule">Согласованная сетка</option><option value="percent">Процентная модель · к согласованию</option></select></label>
 <label class="form-label">Индивидуальный план на год, ₽<input class="form-control" type="number" min="0" step="any" data-s="upsell.annual.plan" data-increment="1000000"></label>
 <label class="form-label">Факт выручки за год, ₽<input class="form-control" type="number" min="0" step="any" data-s="upsell.annual.fact" data-increment="100000"></label>
-<p class="micro">50% и ниже — 0 ₽ · 80% — 100 000 ₽ · 100% — 150 000 ₽ · от 120% — 200 000 ₽.</p>
+<div id="rp-percent-rates" hidden>
+<p class="micro">Ставка применяется к части выручки в пределах каждой ступени выполнения плана.</p>
+<label class="form-label">От 50% до 120% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.base" data-increment="0.1"></label>
+<label class="form-label">От 120% до 150% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.next" data-increment="0.1"></label>
+<label class="form-label">От 150% до 200% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.high" data-increment="0.1"></label>
+<label class="form-label">Свыше 200% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.above" data-increment="0.1"></label>
+</div>
+<label class="form-label">Подтверждённые потери для расчёта, ₽<input class="form-control" type="number" min="0" step="any" data-s="upsell.annual.losses" data-increment="10000"></label>
+<p class="micro">Сумма по результатам разбора и согласования КД и ОД. Учитывается при расчёте выплаты годового бонуса.</p>
 </div>
 </aside>
 <div class="variants-main"><div class="result-surface"><div class="result-header"><p class="result-kicker">Квартальная премия РП · 2027</p><div class="summary-grid"><div><div class="summary-label">Оклад / месяц</div><div class="summary-value" id="hero-salary">—</div><div class="summary-caption" id="hero-salary-caption"></div></div><div><div class="summary-label">Премиальный фонд / квартал</div><div class="summary-value" id="hero-fund">—</div><div class="summary-caption" id="hero-fund-caption"></div></div><div><div class="summary-label">Средний доход / месяц</div><div class="summary-value" id="hero-monthly">—</div><div class="summary-caption" id="hero-monthly-caption"></div></div></div><p class="micro fund-formula" id="fund-formula"></p></div>
@@ -145,10 +156,11 @@
 <div class="table-responsive"><table class="table q-table" id="quarter-table"></table></div>
 <section class="period-section" aria-labelledby="rp-upsell-title">
 <div class="section-heading"><h3 id="rp-upsell-title">Годовой бонус за допродажи</h3></div>
-<p class="micro">При 80% плана — 100 000 ₽, при 100% — 150 000 ₽, от 120% — 200 000 ₽. Между точками выплата растёт плавно. При выполнении до 50% включительно — 0 ₽.</p>
+<p class="micro" id="rp-upsell-rule">При 80% плана — 100 000 ₽, при 100% — 150 000 ₽, от 120% — 200 000 ₽. Между точками выплата растёт плавно. При выполнении до 50% включительно — 0 ₽.</p>
 <div class="annual-upsell-grid annual-upsell-results" aria-live="polite">
 <div><span class="micro">Выполнение плана</span><div class="deal-bonus" id="rp-upsell-ratio">—</div></div>
-<div><span class="micro">Бонус за год</span><div class="deal-bonus" id="rp-upsell-bonus">—</div></div>
+<div><span class="micro">Бонус до корректировки</span><div class="deal-bonus" id="rp-upsell-gross">—</div></div>
+<div><span class="micro">Бонус за год к выплате</span><div class="deal-bonus" id="rp-upsell-bonus">—</div></div>
 </div><p class="micro" id="rp-upsell-note"></p>
 </section>
 </div></div>
@@ -165,6 +177,14 @@
 <div class="document-section"><h3 data-edit="s5-title">05. Допродажи</h3><p data-edit="rp-upsell-approved-caps">Годовой бонус за допродажи зависит от выполнения индивидуального плана выручки. До 50% включительно — 0 ₽. От 50% до 80% бонус плавно растёт от 0 до 100 000 ₽. От 80% до 120% каждый процентный пункт добавляет 2 500 ₽. При 100% — 150 000 ₽. Максимум — 200 000 ₽ при выполнении от 120%. Выплата производится разово по итогам года.</p><p class="budget-note" id="proposal-upsell-live"></p></div>
 <div class="document-section"><h3 data-edit="s6-title">06. Показатели качества</h3><p data-edit="s6-text">Показатели качества из прежней модели (готовность этапов к приёмке, продление ТП, использование платформы и др.) остаются в оценке работы РП и в деньги не переводятся, поэтому в калькуляторе их нет.</p></div>
 <div class="document-section"><h3 data-edit="s7-title">07. Что осталось согласовать</h3><p data-edit="rp-open-annual-upsell">Точный оклад в диапазоне 115–120 тыс. ₽ и индексация; веса выручки и топ-задач; индивидуальные годовые планы выручки от допродаж; правило для квартала без плана; что делать при полной отмене контракта, а не переносе; переход незакрытых задач через конец года и лимиты выплат; ответственность РП за дебиторскую задолженность и графики закрытия; пилот поквартального закрытия (Тула) и список регионов; бенчмарк по зарплатам в телекоме.</p><p class="source-links">Источник: Plaud, «Рабочая встреча: Система мотивации, согласование ТЗ и регламент КП», 29.10.2026: 21:56–25:38 — два показателя; 29:00–30:29 — вес актированной выручки; 33:19–41:37 — топ-задачи; 42:11–43:53 и 47:24–48:42 — оклад, доход, итог; 48:42–49:56 — допродажи; 50:31–50:44 — рынок.<br>Редактирование текста не меняет формулы. Цифры меняйте в калькуляторе.</p></div>
+<div class="document-section">
+<h3 data-edit="rp-review-title">Уточнения для повторного согласования</h3>
+<p data-edit="rp-review-removal">Исключение задачи требует запроса РП, подтверждения отказа региона или изменения стратегического плана и согласования КД, затем ОД. Срок решения — три рабочих дня с момента запроса, до закрытия квартала. При исключении стоимость задачи снимается из выплаты, цена остальных задач сохраняется. Обычный перенос увеличивает количество задач следующего квартала и снижает их цену.</p>
+<p data-edit="rp-review-exception">На согласование вынесено различие между переносом по общим правилам и предложением сохранить стоимость задачи при объективных причинах. В текущем расчёте применяется общий перенос. Для отдельного исключения нужно согласовать основание и финансовую механику.</p>
+<p data-edit="rp-review-percent">Для проверки добавлена процентная модель годового бонуса с регрессивными ставками. Каждый участок выручки оплачивается по своей ставке. При плане 15 млн ₽ и ставках 2%, 1%, 0,5%, 0,1% бонус до корректировки составляет 150 000 ₽ при 100%, 210 000 ₽ при 120%, 255 000 ₽ при 150%, 292 500 ₽ при 200% и 300 000 ₽ при 250%. Эти ставки и отмена потолка требуют повторного согласования.</p>
+<p data-edit="rp-review-losses">В расчёт можно включить подтверждённые потери по закреплённым регионам, включая санкции заказчика и неучтённые расходы при подготовке КП или ТЗ. При установленной ответственности РП предлагается учитывать полную подтверждённую сумму. По смешанным причинам КД и ОД согласуют сумму отдельно. Годовой бонус к выплате равен рассчитанному бонусу за вычетом согласованной суммы потерь, минимум 0 ₽.</p>
+<p data-edit="rp-review-register">Для рабочего реестра регионов нужны код задачи, РП, регион, плановый квартал, сумма контракта, статус, факт подписания и основание переноса или исключения. Закрытие отмечается один раз по коду задачи. Связку реестра с квартальными количествами следует согласовать на перечне реальных регионов.</p>
+</div>
 </article></section>
 <section id="grades-workspace" class="tab-panel" role="tabpanel" aria-labelledby="tab-grades" hidden>
   <div class="edit-hint">Нажмите на текст, чтобы изменить формулировку. Изменения сохраняются в этом браузере.</div>
@@ -333,24 +353,24 @@
 <div class="document-section">
   <h3 data-edit="sl-payout-heading">02. Два варианта выплаты премии</h3>
   <p data-edit="sl-payout-current"><strong>Текущая модель.</strong> Вся рассчитанная премия за контракты выплачивается по итогам квартала подписания.</p>
-  <p data-edit="sl-payout-split"><strong>Двухэтапная модель.</strong> По итогам квартала подписания выплачиваем 70% или 80% премии. Остаток выплачиваем после контрольной точки. Цель — сохранить мотивацию заключать контракты и заинтересовать менеджера в качестве договорённостей и участии в проекте после подписания.</p>
+  <p data-edit="sl-payout-split-review"><strong>Двухэтапная модель.</strong> Для сравнения доступны схемы 70/30, 80/20 и 50/50. По итогам квартала подписания выплачиваем первую часть премии. Остаток выплачиваем после контрольной точки. Цель — сохранить мотивацию заключать контракты и заинтересовать менеджера в качестве договорённостей и участии в проекте после подписания.</p>
   <ul>
     <li data-edit="sl-milestone-launch"><strong>Коммерческий запуск.</strong> Проведён старт с заказчиком, согласован план первого этапа, работы начаты.</li>
     <li data-edit="sl-milestone-acceptance"><strong>Приёмка первого этапа.</strong> Подписан первый акт или получено другое предусмотренное договором подтверждение результата.</li>
   </ul>
   <p data-edit="sl-payout-example">При премии 90 000 ₽ схема 70/30 даёт 63 000 ₽ после подписания и 27 000 ₽ после контрольной точки. Схема 80/20 даёт 72 000 ₽ и 18 000 ₽ соответственно.</p>
 </div>
-<div class="document-section"><h3 data-edit="sl-s2-title">03. Что решить на встрече</h3><p data-edit="sl-payout-decisions">Выбрать схему выплаты 70/30 или 80/20 и контрольную точку. Согласовать показатели и веса, оклад и размер премии, роль допродаж и понижающего коэффициента, а также распределение зачёта, если контракт ведут менеджер и РП вместе.</p></div>
+<div class="document-section"><h3 data-edit="sl-s2-title">03. Что решить на встрече</h3><p data-edit="sl-payout-decisions-review">Выбрать схему выплаты, включая предложенный вариант 50/50, и контрольную точку. Согласовать показатели и веса, оклад и размер премии, роль допродаж и понижающего коэффициента, а также распределение зачёта, если контракт ведут менеджер и РП вместе.</p></div>
 </article></section></div>
 
 <section id="budget-workspace" class="role-workspace" role="tabpanel" aria-labelledby="role-budget" hidden>
   <div class="document budget-document">
     <h2>Бюджет отдела при 100% выполнения</h2>
-    <p class="micro">Расчёт на 12 месяцев для шести РП, тимлида и менеджера по продажам. Итог — сумма выплат сотрудникам. Для всех строк используйте единую базу окладов, например суммы до НДФЛ.</p>
-    <p class="micro">Выберите текущий грейд РП. Оклад берётся по нижней границе диапазона с индексацией из калькулятора РП, его можно уточнить вручную. Квартальная премия считается по настройкам роли при 100% выполнения, годовая — по действующей модели за 100% плана.</p>
+    <p class="micro">Расчёт на 12 месяцев. Добавляйте сотрудников и выбирайте их роли. Итог — сумма выплат сотрудникам. Для всех строк используйте единую базу окладов, например суммы до НДФЛ.</p>
+    <p class="micro">Выберите текущий грейд РП. Оклад берётся по нижней границе диапазона с индексацией из калькулятора РП, его можно уточнить вручную. Квартальная премия рассчитывается по настройкам роли при 100% выполнения. Обе премии можно изменить вручную. Для РП уникальных проектов заполните квартальную и годовую премии вручную. Для остальных ролей очистка ручного значения возвращает расчёт по модели. В процентном варианте РП автоматическая годовая сумма использует план из его калькулятора, для персонального бюджета её можно уточнить вручную.</p>
     <label class="indexation-toggle budget-name-toggle"><input type="checkbox" id="budget-show-names"><span>Показать поля ФИО на время работы</span></label>
     <p class="micro">ФИО хранятся только в памяти открытой вкладки. При перезагрузке, скачивании HTML и печати используются коды позиций. Грейды и суммы сохраняются в этом браузере.</p>
-    <div class="table-responsive"><table class="table budget-table" id="department-budget-table"></table></div>
+    <div class="budget-add"><label class="form-label">Роль новой позиции<select class="form-select" id="budget-new-kind"><option value="b2g">РП B2G</option><option value="unique">РП уникальных проектов</option><option value="teamlead">Тимлид РП</option><option value="sales">Менеджер по продажам</option></select></label><button class="action" type="button" id="budget-add-person">Добавить сотрудника</button></div><div class="table-responsive"><table class="table budget-table" id="department-budget-table"></table></div>
     <div class="annual-compact budget-totals" id="department-budget-totals" aria-live="polite"></div>
     <p class="micro" id="department-budget-status" role="status"></p>
   </div>
@@ -454,6 +474,9 @@
     state.weights=clone(defaults.weights);
     state.weightsScenario='revenue-50-50';
   }
+  state.upsell.model=state.upsell.model==='percent'?'percent':'schedule';
+  state.upsell.rates={base:2,next:1,high:0.5,above:0.1,...state.upsell.rates};
+  state.upsell.annual.losses=Number.isFinite(state.upsell.annual.losses)?Math.max(0,state.upsell.annual.losses):0;
   doc.data.calc=state;
 
   const help={
@@ -461,8 +484,8 @@
     bonus:['Премиальный фонд','Фонд — премия за квартал при 100% по всем частям. «От целевого дохода»: фонд = (целевой доход − оклад) × 3. При цели 160 000 ₽ и окладе 120 000 ₽ — 120 000 ₽ за квартал. «% от трёх окладов»: фонд = оклад × 3 × ставка / 100.'],
     weights:['Веса в премии','Проверяем вариант с равными долями актированной выручки и подписанных контрактов — 50% / 50%. Меняете один вес — второй подстраивается сам, чтобы сумма была 100%.'],
     threshold:['Порог и потолок по выручке','Порог — минимальное выполнение плана актированной выручки, с которого платится часть за выручку. Потолок — максимум, учитываемый при перевыполнении. Пример при пороге 50% и потолке 120%: 40% → 0; 90% → 90% части; 150% → 120% части. «Если план 0» — предложение со встречи: фонд пустого квартала переносится на следующий. Оно не утверждено, поэтому вынесено в выбор.'],
-    tasks:['Топ-задачи','Топ-задача — контракт, который должен быть подписан в квартале. Цена задачи = фонд топ-задач / (новые + перенесённые − снятые). Премия = цена × заключённые. Незаключённые переходят в следующий квартал и делят его фонд, поэтому цена каждой падает, а недополученное не возвращается. «Снято с плана» — регион отказался совсем.'],
-    upsell:['Годовой бонус за допродажи','Выполнение = факт выручки от допродаж / индивидуальный годовой план. До 50% включительно — 0 ₽. От 50% до 80% выплата плавно растёт до 100 000 ₽. Дальше каждый процентный пункт добавляет 2 500 ₽. При 100% — 150 000 ₽, от 120% — 200 000 ₽. Выплата разовая по итогам года.'],
+    tasks:['Топ-задачи','Топ-задача — контракт, который должен быть подписан в квартале. Цена задачи = фонд топ-задач / (новые + перенесённые до снятия). Снятие задачи сохраняет цену остальных и уменьшает выплату на её стоимость. Премия = цена × заключённые. Незаключённые переходят в следующий квартал и делят его фонд, поэтому цена каждой падает, а недополученное не возвращается. «Снято с плана» — регион отказался совсем.'],
+    upsell:['Годовой бонус за допродажи','Согласованная сетка даёт 150 000 ₽ при 100% и максимум 200 000 ₽. Процентная модель для согласования начисляет бонус на части выручки от 50% плана по регрессивным ставкам. Подтверждённые потери уменьшают рассчитанный бонус до минимальной выплаты 0 ₽. Введите только согласованную сумму по результатам разбора.'],
     annual:['Итог за год','Годовой доход = оклад × 12 + премии четырёх кварталов + бонусы за допродажи. Среднемесячный = годовой / 12.']
   };
 
@@ -479,13 +502,23 @@
 
   function annualUpsell(u){
     const {plan,fact}=u.annual;
-    const ratio=n(plan)>0?Math.max(0,n(fact))/plan:null;
-    let bonus=0;
+    const revenue=Math.max(0,n(fact));
+    const ratio=n(plan)>0?revenue/plan:null;
+    let gross=0;
     if(ratio!==null&&ratio>0.5){
-      bonus=ratio<=0.8?(ratio-0.5)/0.3*100000:Math.min(200000,100000+(ratio-0.8)*250000);
+      if(u.model==='percent'){
+        const rate=key=>Math.min(100,Math.max(0,n(u.rates[key])))/100;
+        gross=(Math.min(revenue,plan*1.2)-plan*0.5)*rate('base');
+        gross+=Math.max(0,Math.min(revenue,plan*1.5)-plan*1.2)*rate('next');
+        gross+=Math.max(0,Math.min(revenue,plan*2)-plan*1.5)*rate('high');
+        gross+=Math.max(0,revenue-plan*2)*rate('above');
+      }else{
+        gross=ratio<=0.8?(ratio-0.5)/0.3*100000:Math.min(200000,100000+(ratio-0.8)*250000);
+      }
     }
-    bonus=Math.round(bonus);
-    return {ratio,bonus};
+    gross=Math.round(gross);
+    const losses=Math.max(0,n(u.annual.losses));
+    return {ratio,gross,losses,bonus:Math.max(0,gross-losses)};
   }
 
   function salaryInputs(salary){
@@ -518,9 +551,10 @@
       }else if(s.revenue.zeroPlan==='carry'&&i<3){carryRev=revFund;revNote='план 0 · фонд перенесён';}
       else revNote='план 0 · не выплачивается';
       const carried=carryTasks;
-      const open=Math.max(0,n(q.tasksNew)+carried-n(q.tasksRemoved));
+      const planned=Math.max(0,n(q.tasksNew)+carried);
+      const open=Math.max(0,planned-n(q.tasksRemoved));
       const done=Math.min(open,Math.max(0,n(q.tasksDone)));
-      const price=open>0?taskBase/open:0;
+      const price=planned>0?taskBase/planned:0;
       const taskPaid=done*price;
       carryTasks=open-done;
       const premium=revPaid+taskPaid+indPaid;
@@ -537,7 +571,13 @@
     return 'годовой план '+money(u.annual.plan)+', факт '+money(u.annual.fact)+', выполнение '+pct(result.ratio)+', бонус '+money(result.bonus);
   }
   window.motivationBudgetModels={
-    rp:{state:()=>state,calc,annualAtPlan:()=>annualUpsell({annual:{plan:1,fact:1}}).bonus}
+    rp:{state:()=>state,calc,annualAtPlan:()=>{
+      const u=clone(state.upsell);
+      if(u.model==='percent'&&!(n(u.annual.plan)>0))return null;
+      const plan=u.model==='percent'?u.annual.plan:1;
+      u.annual={plan,fact:plan,losses:0};
+      return annualUpsell(u).bonus;
+    }}
   };
 
   function renderQuarterTable(){
@@ -548,7 +588,7 @@
     const group=t=>'<tr class="row-group"><th colspan="5">'+t+'</th></tr>';
     $('#quarter-table').innerHTML=head+'<tbody>'
       +group('Актированная выручка')+inRow('revPlan','План, ₽',100000)+inRow('revFact','Факт, ₽',100000)+outRow('revK','Выполнение')+outRow('revPaid','Премия за выручку')
-      +group('Топ-задачи · подписанные контракты')+inRow('tasksNew','Новые контракты в плане, шт.',1)+outRow('carried','Перенесено из прошлого квартала')+inRow('tasksRemoved','Снято с плана, шт.',1,'регион отказался совсем')+outRow('open','Всего задач в квартале')+inRow('tasksDone','Заключено, шт.',1)+outRow('price','Цена одной задачи')+outRow('taskPaid','Премия за топ-задачи')
+      +group('Топ-задачи · подписанные контракты')+inRow('tasksNew','Новые контракты в плане, шт.',1)+outRow('carried','Перенесено из прошлого квартала')+inRow('tasksRemoved','Снято с плана, шт.',1,'согласованное исключение; цена остальных задач сохраняется')+outRow('open','Всего задач в квартале')+inRow('tasksDone','Заключено, шт.',1)+outRow('price','Цена одной задачи')+outRow('taskPaid','Премия за топ-задачи')
       +group('Итог квартала')+outRow('premium','Квартальная премия','strong')+outRow('salary3','Оклад за 3 месяца')+outRow('total','Доход за квартал','strong')
       +'</tbody>';
   }
@@ -621,14 +661,19 @@
       set('premium',money(q.premium));set('salary3',money(q.salary3));set('total',money(q.total));
     });
     const annual=annualUpsell(u);
+    $('#rp-percent-rates').hidden=u.model!=='percent';
     $('#rp-upsell-ratio').textContent=pct(annual.ratio);
+    $('#rp-upsell-gross').textContent=money(annual.gross);
     $('#rp-upsell-bonus').textContent=money(annual.bonus);
-    $('#rp-upsell-note').textContent=annual.ratio===null?'Укажите индивидуальный годовой план больше нуля.':'Разовая выплата по итогам года.';
+    $('#rp-upsell-rule').textContent=u.model==='percent'
+      ?'Вариант к согласованию. От 50% до 120% плана — '+num(u.rates.base)+'%, от 120% до 150% — '+num(u.rates.next)+'%, от 150% до 200% — '+num(u.rates.high)+'%, свыше 200% — '+num(u.rates.above)+'% от выручки соответствующей ступени.'
+      :'При 80% плана — 100 000 ₽, при 100% — 150 000 ₽, от 120% — 200 000 ₽. Между точками выплата растёт плавно. При выполнении до 50% включительно — 0 ₽.';
+    $('#rp-upsell-note').textContent=annual.ratio===null?'Укажите индивидуальный годовой план больше нуля.':'Подтверждённые потери для расчёта · '+money(annual.losses)+'. Разовая выплата по итогам года.';
     $('#annual-results').innerHTML='<div class="annual-figure"><span>Годовой бонус за допродажи</span><strong>'+money(y.upsell)+'</strong></div><div class="annual-figure"><span>Годовой доход</span><strong>'+money(y.total)+'</strong></div><div class="annual-figure"><span>Среднемесячный доход</span><strong>'+money(y.monthly)+'</strong></div>';
     const g=id=>document.getElementById(id);
     g('proposal-live').textContent='Настройки: оклад '+money(r.salary)+'/мес.'+(s.salary.indexOn?' (с индексацией '+num(s.salary.indexRate)+'%)':'')+'; премиальный фонд '+money(r.fund)+' за квартал ('+money(r.fund/3)+' в месяц)'+(s.bonus.mode==='target'?', целевой доход '+money(r.target):'')+'; веса: выручка '+num(s.weights.revenue)+'%, топ-задачи '+num(s.weights.tasks)+'%'+(r.wInd?', доп. показатели '+num(r.wInd)+'%':'')+'; порог выручки '+num(s.revenue.threshold)+'%, потолок '+num(s.revenue.cap)+'%; допродажи — '+upsellText(u)+'.';
     g('live-formula-rev').textContent='Премия за выручку = фонд × '+num(s.weights.revenue)+'% × K; K = 0, если факт / план < '+num(s.revenue.threshold)+'%, иначе min(факт / план; '+num(s.revenue.cap)+'%)';
-    g('live-formula-tasks').textContent='Цена задачи = фонд × '+num(s.weights.tasks)+'% / (новые + перенесённые − снятые); премия = цена × заключённые';
+    g('live-formula-tasks').textContent='Цена задачи = фонд × '+num(s.weights.tasks)+'% / (новые + перенесённые до снятия); премия = цена × заключённые. Исключённые задачи не увеличивают цену оставшихся.';
     g('proposal-upsell-live').textContent='Сейчас: '+upsellText(u)+'.';
   }
 
@@ -841,8 +886,11 @@ window.createRoleCalc=function(cfg){
           if(n(v.plan)>0){r.ratio=n(v.fact)/v.plan;if(r.ratio<n(s.rules.threshold)/100)r.note='ниже порога';else{r.k=Math.min(r.ratio,n(s.rules.cap)/100);if(r.ratio>r.k)r.note='учтено до потолка';}}
           else{r.ratio=null;r.note='план 0 · не выплачивается';}
         }else if(m.type==='tasks'){
-          r.carried=carry[m.id]||0;r.open=Math.max(0,n(v.new)+r.carried-n(v.removed));r.done=Math.min(r.open,Math.max(0,n(v.done)));
-          r.price=r.open>0?base/r.open:0;r.k=r.open>0?r.done/r.open:0;carry[m.id]=r.open-r.done;r.over=n(v.done)>r.open;
+          r.carried=carry[m.id]||0;
+          const planned=Math.max(0,n(v.new)+r.carried);
+          r.open=Math.max(0,planned-n(v.removed));
+          r.done=Math.min(r.open,Math.max(0,n(v.done)));
+          r.price=planned>0?base/planned:0;r.k=planned>0?r.done/planned:0;carry[m.id]=r.open-r.done;r.over=n(v.done)>r.open;
         }else{
           r.amount=n(v.amount);r.k=r.amount<=n(s.debtRule.tolerance)?1:0;r.note=r.k?'нет просрочки сверх допуска':'есть просрочка — часть не платится';
         }
@@ -904,7 +952,7 @@ window.createRoleCalc=function(cfg){
     const payoutRow=(key,label)=>'<tr><th scope="row">'+label+'</th>'+QN.map((_,index)=>'<td data-o="sales-'+key+'-'+index+'">—</td>').join('')+'</tr>';
     return '<section class="period-section sales-payout"><h3>Сравнение двух моделей выплаты</h3>'
       +'<p class="micro">Обе модели используют премию, рассчитанную выше. Суммы относятся к квартальной премии за контракты.</p>'
-      +'<div class="compact-pair"><label class="form-label">Доли в двухэтапной модели<select class="form-select" data-s="salesPayout.firstShare"><option value="70">70% / 30%</option><option value="80">80% / 20%</option></select></label>'
+      +'<div class="compact-pair"><label class="form-label">Доли в двухэтапной модели<select class="form-select" data-s="salesPayout.firstShare"><option value="70">70% / 30%</option><option value="80">80% / 20%</option><option value="50">50% / 50%</option></select></label>'
       +'<label class="form-label">Контрольная точка<select class="form-select" data-s="salesPayout.milestone"><option value="launch">Коммерческий запуск</option><option value="acceptance">Приёмка первого этапа</option></select></label></div>'
       +'<p class="micro" data-o="sales-milestone"></p>'
       +'<div class="table-responsive"><table class="table sales-payout-table"><caption>Двухэтапная модель по кварталу подписания</caption><thead><tr><th scope="col">Квартал подписания</th><th scope="col">После подписания</th><th scope="col">Отложено</th><th scope="col">Квартал выплаты остатка</th><th scope="col">Доля остатка к выплате, %</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
@@ -1212,29 +1260,43 @@ window.createRoleCalc=function(cfg){
   const status=document.getElementById('department-budget-status');
   const showNames=document.getElementById('budget-show-names');
   const models=window.motivationBudgetModels;
-  const positions=[
-    {id:'rp-u01',code:'РП-У01',role:'rp',label:'РП · уникальные проекты'},
-    {id:'rp-u02',code:'РП-У02',role:'rp',label:'РП · уникальные проекты'},
-    {id:'rp-b01',code:'РП-Б01',role:'rp',label:'РП · B2G'},
-    {id:'rp-b02',code:'РП-Б02',role:'rp',label:'РП · B2G'},
-    {id:'rp-b03',code:'РП-Б03',role:'rp',label:'РП · B2G'},
-    {id:'rp-b04',code:'РП-Б04',role:'rp',label:'РП · B2G · вакансия'},
-    {id:'teamlead',code:'ТЛ-01',role:'teamlead',label:'Тимлид РП'},
-    {id:'sales',code:'ПР-01',role:'sales',label:'Менеджер по продажам'}
+  const kinds={
+    unique:{role:'rp',label:'РП · уникальные проекты',prefix:'РП-У'},
+    b2g:{role:'rp',label:'РП · B2G',prefix:'РП-Б'},
+    teamlead:{role:'teamlead',label:'Тимлид РП',prefix:'ТЛ-'},
+    sales:{role:'sales',label:'Менеджер по продажам',prefix:'ПР-'}
+  };
+  const initialRows=[
+    {id:'rp-u01',code:'РП-У01',kind:'unique'},
+    {id:'rp-u02',code:'РП-У02',kind:'unique'},
+    {id:'rp-b01',code:'РП-Б01',kind:'b2g'},
+    {id:'rp-b02',code:'РП-Б02',kind:'b2g'},
+    {id:'rp-b03',code:'РП-Б03',kind:'b2g'},
+    {id:'rp-b04',code:'РП-Б04',kind:'b2g',vacancy:true},
+    {id:'teamlead',code:'ТЛ-01',kind:'teamlead'},
+    {id:'sales',code:'ПР-01',kind:'sales'}
   ];
   const grades={rp1:'РП I',rp2:'РП II',rp3:'РП III'};
   const clone=value=>JSON.parse(JSON.stringify(value));
   const money=value=>Number.isFinite(value)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(value))+' ₽':'—';
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const saved=doc.data.departmentBudget?.rows||[];
+  const amountOrNull=value=>Number.isFinite(value)&&value>=0?value:null;
+  const previous=doc.data.departmentBudget;
+  const saved=previous?.rows||[];
+  const positions=previous?.version===2?saved:initialRows.map(position=>({...position,...saved.find(row=>row.id===position.id)}));
   const state={
-    version:1,
+    version:2,
     rows:positions.map(position=>{
-      const old=saved.find(row=>row.id===position.id);
+      const initial=initialRows.find(row=>row.id===position.id);
       return {
         id:position.id,
-        grade:grades[old?.grade]?old.grade:'',
-        monthlyOverride:Number.isFinite(old?.monthlyOverride)&&old.monthlyOverride>=0?old.monthlyOverride:null
+        code:position.code||initial.code,
+        kind:kinds[position.kind]?position.kind:initial.kind,
+        vacancy:Boolean(position.vacancy??initial?.vacancy),
+        grade:grades[position.grade]?position.grade:'',
+        monthlyOverride:amountOrNull(position.monthlyOverride),
+        quarterlyOverride:amountOrNull(position.quarterlyOverride),
+        annualOverride:amountOrNull(position.annualOverride)
       };
     })
   };
@@ -1242,90 +1304,120 @@ window.createRoleCalc=function(cfg){
   const names=new Map();
   showNames.checked=false;
 
-  function monthlySalary(position,row){
+  function monthlySalary(row){
     if(row.monthlyOverride!==null)return row.monthlyOverride;
-    const source=models[position.role].state();
-    if(position.role!=='rp')return models[position.role].calc(source).salary;
+    const model=models[kinds[row.kind].role];
+    const source=model.state();
+    if(kinds[row.kind].role!=='rp')return model.calc(source).salary;
     if(!grades[row.grade])return null;
     const key={rp1:'salary1',rp2:'salary2',rp3:'salary3'}[row.grade];
-    const base=doc.data.gradeIncome[key];
-    return Math.round(base*(1+(source.salary.indexOn?source.salary.indexRate:0)/100));
+    return Math.round(doc.data.gradeIncome[key]*(1+(source.salary.indexOn?source.salary.indexRate:0)/100));
   }
 
-  function calculate(position,row){
-    const monthly=monthlySalary(position,row);
-    const model=models[position.role];
-    const annual=model.annualAtPlan();
-    if(monthly===null)return {monthly,salary:null,quarterly:null,premiums:null,annual,total:null};
-    const source=model.state();
-    const scenario=clone(source);
-    scenario.salary={...scenario.salary,base:monthly,indexOn:false,grade:'manual'};
-    if(position.role==='rp')scenario.bonus.target=model.calc(source).target;
-    const quarterly=model.calc(scenario).fund;
-    const salary=monthly*12;
-    const premiums=quarterly*4;
-    return {monthly,salary,quarterly,premiums,annual,total:salary+premiums+annual};
+  function calculate(row){
+    const monthly=monthlySalary(row);
+    const role=kinds[row.kind].role;
+    const model=models[role];
+    let quarterly=row.quarterlyOverride;
+    const annual=row.annualOverride??(row.kind==='unique'?null:model.annualAtPlan());
+    if(quarterly===null&&row.kind!=='unique'&&monthly!==null){
+      const source=model.state();
+      const scenario=clone(source);
+      scenario.salary={...scenario.salary,base:monthly,indexOn:false,grade:'manual'};
+      if(role==='rp')scenario.bonus.target=model.calc(source).target;
+      quarterly=model.calc(scenario).fund;
+    }
+    const salary=monthly===null?null:monthly*12;
+    const premiums=quarterly===null?null:quarterly*4;
+    const complete=[salary,premiums,annual].every(Number.isFinite);
+    return {monthly,salary,quarterly,premiums,annual,total:complete?salary+premiums+annual:null};
   }
 
+  function input(row,field,label,value){
+    return '<input class="form-control" type="number" min="0" step="1000" data-budget-field="'+field+'" data-budget-row="'+esc(row.id)+'" aria-label="'+label+' · '+esc(row.code)+'" value="'+(value??'')+'">';
+  }
   function render(){
     const amounts=[];
     const privateHidden=showNames.checked?'':' hidden';
-    const rows=positions.map((position,index)=>{
-      const row=state.rows[index];
-      const result=calculate(position,row);
+    const rows=state.rows.map(row=>{
+      const result=calculate(row);
       amounts.push(result);
-      const grade=position.role==='rp'
-        ?'<select class="form-select" data-budget-grade="'+position.id+'" aria-label="Грейд · '+position.code+'"><option value="">Выберите грейд</option>'
+      const grade=kinds[row.kind].role==='rp'
+        ?'<select class="form-select" data-budget-grade="'+esc(row.id)+'" aria-label="Грейд · '+esc(row.code)+'"><option value="">Выберите грейд</option>'
           +Object.entries(grades).map(([key,label])=>'<option value="'+key+'"'+(row.grade===key?' selected':'')+'>'+label+'</option>').join('')+'</select>'
         :'—';
-      const salary='<input class="form-control" type="number" min="0" step="1000" data-budget-salary="'+position.id+'" aria-label="Оклад в месяц · '+position.code+'" value="'+(result.monthly??'')+'">';
-      return '<tr><th scope="row">'+position.code+'</th>'
-        +'<td class="budget-private"'+privateHidden+'><input class="form-control" type="text" autocomplete="off" spellcheck="false" data-budget-name="'+position.id+'" aria-label="ФИО · '+position.code+'" value="'+esc(names.get(position.id)||'')+'"></td>'
-        +'<td>'+position.label+'</td><td>'+grade+'</td><td>'+salary+'</td>'
-        +['salary','quarterly','premiums','annual','total'].map(key=>'<td class="budget-amount">'+money(result[key])+'</td>').join('')+'</tr>';
+      const kind='<select class="form-select" data-budget-kind="'+esc(row.id)+'" aria-label="Роль · '+esc(row.code)+'">'
+        +Object.entries(kinds).map(([key,value])=>'<option value="'+key+'"'+(row.kind===key?' selected':'')+'>'+value.label+'</option>').join('')+'</select>';
+      const salary=input(row,'monthlyOverride','Оклад в месяц',result.monthly);
+      const quarterly=input(row,'quarterlyOverride','Премия за квартал',result.quarterly);
+      const annual=input(row,'annualOverride','Годовая премия',result.annual);
+      const quarterNote=row.kind==='unique'?'Вручную':row.quarterlyOverride===null?'По модели':'Вручную';
+      const annualNote=row.kind==='unique'?'Вручную':row.annualOverride===null?'По модели':'Вручную';
+      return '<tr><th scope="row">'+esc(row.code)+(row.vacancy?'<span class="note">Вакансия</span>':'')+'</th>'
+        +'<td class="budget-private"'+privateHidden+'><input class="form-control" type="text" autocomplete="off" spellcheck="false" data-budget-name="'+esc(row.id)+'" aria-label="ФИО · '+esc(row.code)+'" value="'+esc(names.get(row.id)||'')+'"></td>'
+        +'<td>'+kind+'</td><td>'+grade+'</td><td>'+salary+'</td>'
+        +'<td class="budget-amount">'+money(result.salary)+'</td><td>'+quarterly+'<span class="note">'+quarterNote+'</span></td>'
+        +'<td class="budget-amount">'+money(result.premiums)+'</td><td>'+annual+'<span class="note">'+annualNote+'</span></td>'
+        +'<td class="budget-amount">'+money(result.total)+'</td>'
+        +'<td><button type="button" class="icon-btn" data-budget-remove="'+esc(row.id)+'" aria-label="Удалить позицию · '+esc(row.code)+'">×</button></td></tr>';
     }).join('');
     const complete=amounts.filter(result=>result.total!==null);
     const sum=key=>complete.reduce((total,result)=>total+result[key],0);
-    table.innerHTML='<thead><tr><th scope="col">Позиция</th><th scope="col" class="budget-private"'+privateHidden+'>ФИО</th><th scope="col">Роль</th><th scope="col">Грейд</th><th scope="col">Оклад в месяц, ₽</th><th scope="col">Оклад за год</th><th scope="col">Премия за квартал · 100%</th><th scope="col">Четыре квартальные премии</th><th scope="col">Годовая премия · 100%</th><th scope="col">Всего за год</th></tr></thead><tbody>'+rows+'</tbody>'
+    table.innerHTML='<thead><tr><th scope="col">Позиция</th><th scope="col" class="budget-private"'+privateHidden+'>ФИО</th><th scope="col">Роль</th><th scope="col">Грейд</th><th scope="col">Оклад в месяц, ₽</th><th scope="col">Оклад за год</th><th scope="col">Премия за квартал, ₽</th><th scope="col">Четыре квартальные премии</th><th scope="col">Годовая премия, ₽</th><th scope="col">Всего за год</th><th scope="col" aria-label="Действия"></th></tr></thead><tbody>'+rows+'</tbody>'
       +'<tfoot><tr><th scope="row">Итого</th><td class="budget-private"'+privateHidden+'></td><td colspan="3">По заполненным строкам</td>'
-      +['salary','quarterly','premiums','annual','total'].map(key=>'<td class="budget-amount">'+money(sum(key))+'</td>').join('')+'</tr></tfoot>';
+      +['salary','quarterly','premiums','annual','total'].map(key=>'<td class="budget-amount">'+money(sum(key))+'</td>').join('')+'<td></td></tr></tfoot>';
     totals.innerHTML='<div class="annual-figure"><span>Годовой бюджет выплат</span><strong>'+money(sum('total'))+'</strong></div>'
       +'<div class="annual-figure"><span>Средний бюджет выплат в месяц</span><strong>'+money(sum('total')/12)+'</strong></div>';
-    status.textContent='Заполнено '+complete.length+' из '+positions.length+' позиций. '
-      +(complete.length<positions.length?'Для полного итога задайте грейд или оклад во всех строках. ':'')
-      +'Бюджет = оклад × 12 + квартальная премия при 100% × 4 + годовая премия при 100%. Вакансия учитывается на полный год.';
+    status.textContent='Заполнено '+complete.length+' из '+state.rows.length+' позиций. '
+      +(complete.length<state.rows.length?'Для полного итога заполните оклад и обе премии во всех строках. Нулевую премию укажите явно. ':'')
+      +'Бюджет = оклад × 12 + квартальная премия × 4 + годовая премия. Для РП уникальных проектов обе премии задаются вручную. Вакансия учитывается на полный год.';
   }
-
+  function save(){doc.persist();render();}
   root.addEventListener('input',event=>{
     const input=event.target.closest('[data-budget-name]');
     if(input)names.set(input.dataset.budgetName,input.value);
   });
   root.addEventListener('change',event=>{
     const input=event.target;
-    const gradeId=input.dataset.budgetGrade;
-    const salaryId=input.dataset.budgetSalary;
-    if(!gradeId&&!salaryId)return;
-    const row=state.rows.find(item=>item.id===(gradeId||salaryId));
-    if(gradeId){
+    const id=input.dataset.budgetGrade||input.dataset.budgetKind||input.dataset.budgetRow;
+    const row=state.rows.find(item=>item.id===id);
+    if(!row)return;
+    if(input.dataset.budgetGrade){
       row.grade=input.value;
       row.monthlyOverride=null;
-    }else{
-      const amount=input.value===''?null:Number(input.value);
-      if(amount!==null&&(!Number.isFinite(amount)||amount<0))return;
-      row.monthlyOverride=amount;
-    }
-    doc.persist();
-    render();
+    }else if(input.dataset.budgetKind){
+      row.kind=input.value;
+    }else if(['monthlyOverride','quarterlyOverride','annualOverride'].includes(input.dataset.budgetField)){
+      const value=input.value===''?null:Number(input.value);
+      if(value!==null&&(!Number.isFinite(value)||value<0)){render();return;}
+      row[input.dataset.budgetField]=value;
+    }else return;
+    save();
+  });
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('[data-budget-remove]');
+    if(!button)return;
+    state.rows=state.rows.filter(row=>row.id!==button.dataset.budgetRemove);
+    names.delete(button.dataset.budgetRemove);
+    save();
+  });
+  document.getElementById('budget-add-person').addEventListener('click',()=>{
+    const kind=document.getElementById('budget-new-kind').value;
+    const prefix=kinds[kind].prefix;
+    const numbers=state.rows.filter(row=>row.code.startsWith(prefix)).map(row=>Number(row.code.slice(prefix.length))||0);
+    const code=prefix+String(Math.max(0,...numbers)+1).padStart(2,'0');
+    const id=crypto.randomUUID();
+    state.rows.push({id,code,kind,vacancy:false,grade:'',monthlyOverride:null,quarterlyOverride:null,annualOverride:null});
+    showNames.checked=true;
+    save();
+    table.querySelector('[data-budget-name="'+id+'"]').focus();
   });
   showNames.addEventListener('change',render);
   document.getElementById('role-budget').addEventListener('click',render);
   document.addEventListener('rp-grade-income-change',render);
-  document.addEventListener('input',event=>{
-    if(event.target.closest('#rp-motivation-2027,#tl-calc,#sales-calc'))render();
-  });
-  document.addEventListener('change',event=>{
-    if(event.target.closest('#rp-motivation-2027,#tl-calc,#sales-calc'))render();
-  });
+  const refresh=event=>{if(event.target.closest('#rp-motivation-2027,#tl-calc,#sales-calc'))render();};
+  document.addEventListener('input',refresh);
+  document.addEventListener('change',refresh);
   render();
 })();
 
