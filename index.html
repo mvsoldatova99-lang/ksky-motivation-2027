@@ -58,6 +58,7 @@
 @media print{.sales-payout-table,.sales-payment-table{min-width:0}.sales-payout-table td:nth-last-child(2){min-width:0}}
 .num-mask{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.number-control input.masked{color:transparent!important;-webkit-text-fill-color:transparent}
 @media print{.num-mask{display:none}.number-control input.masked{color:inherit!important;-webkit-text-fill-color:currentColor}}
+.rp-transfer-table{min-width:850px}.rp-transfer-table .form-control,.rp-transfer-table .form-select{min-width:120px}.rp-transfer-table .transfer-count{min-width:85px}.rp-transfer-table .number-control{margin:0}.rp-transfer-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
 .q-table{min-width:760px}.q-table th[scope=row]{font-weight:400;color:var(--ink);width:26%;padding-top:14px}.q-table td{padding:7px 6px!important}.q-table .number-control{margin:0}.q-table .form-control{min-height:34px;padding:7px 30px 7px 8px;font-size:13px;margin:0;text-align:right}.q-table .row-group th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);padding-top:22px!important;padding-bottom:8px!important;font-weight:600;border-bottom:1px solid var(--line)}.q-table .out{font-variant-numeric:tabular-nums;text-align:right;padding-top:14px!important;padding-right:10px!important}.q-table tr.strong th,.q-table tr.strong td{font-weight:600}.q-table tr.strong td{color:var(--accent)}.note{display:block;font-size:10px;line-height:1.5;color:var(--muted);font-weight:400}
 .tier-row{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 34px;gap:8px;align-items:end;margin-bottom:10px}.tier-row .form-label{margin:0;font-size:11px}.tier-row .form-control{font-size:12px;padding:8px 28px 8px 8px}.icon-btn{border:1px solid #d7dee5;background:#fff;border-radius:7px;width:34px;height:41px;color:var(--muted);font-size:16px;line-height:1}.icon-btn:hover{color:var(--red);border-color:var(--red)}
 .deal-row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 34px;gap:14px;align-items:end;padding:12px 0;border-bottom:1px solid #edf0f3}.deal-row .form-label{margin:0}.deal-bonus{font-variant-numeric:tabular-nums;font-size:16px;font-weight:550;padding:8px 0 4px}
@@ -140,12 +141,12 @@
 <div class="compact-pair"><label class="form-label">Порог, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="revenue.threshold" data-increment="5"></label><label class="form-label">Потолок, %<input class="form-control" type="number" min="100" step="any" data-s="revenue.cap" data-increment="5"></label></div>
 <label class="form-label">Если план квартала 0<select class="form-select" data-s="revenue.zeroPlan"><option value="none">Не выплачивать</option><option value="carry">Перенести фонд дальше</option></select></label></div>
 <div class="setting-group"><p class="setting-title">5. Допродажи · год <button class="info-button" data-help="upsell" type="button" aria-label="О годовом бонусе за допродажи">i</button></p>
-<label class="form-label">Модель годового бонуса<select class="form-select" data-s="upsell.model"><option value="schedule">Согласованная сетка</option><option value="percent">Процентная модель · к согласованию</option></select></label>
+<label class="form-label">Модель годового бонуса<select class="form-select" data-s="upsell.model"><option value="schedule">Согласованная сетка</option><option value="percent">Процентная модель без потолка</option></select></label>
 <label class="form-label">Индивидуальный план на год, ₽<input class="form-control" type="number" min="0" step="any" data-s="upsell.annual.plan" data-increment="1000000"></label>
 <label class="form-label">Факт выручки за год, ₽<input class="form-control" type="number" min="0" step="any" data-s="upsell.annual.fact" data-increment="100000"></label>
 <div id="rp-percent-rates" hidden>
-<p class="micro">Ставка применяется к части выручки в пределах каждой ступени выполнения плана.</p>
-<label class="form-label">От 50% до 120% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.base" data-increment="0.1"></label>
+<p class="micro">Порог выплаты — более 50% плана. После его достижения базовая ставка начисляется на весь факт до 120% плана; следующие ставки — только на превышение границ.</p>
+<label class="form-label">На весь факт до 120% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.base" data-increment="0.1"></label>
 <label class="form-label">От 120% до 150% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.next" data-increment="0.1"></label>
 <label class="form-label">От 150% до 200% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.high" data-increment="0.1"></label>
 <label class="form-label">Свыше 200% плана, %<input class="form-control" type="number" min="0" max="100" step="any" data-s="upsell.rates.above" data-increment="0.1"></label>
@@ -156,9 +157,17 @@
 </aside>
 <div class="variants-main"><div class="result-surface"><div class="result-header"><p class="result-kicker">Квартальная премия РП · 2027</p><div class="summary-grid"><div><div class="summary-label">Оклад / месяц</div><div class="summary-value" id="hero-salary">—</div><div class="summary-caption" id="hero-salary-caption"></div></div><div><div class="summary-label">Премиальный фонд / квартал</div><div class="summary-value" id="hero-fund">—</div><div class="summary-caption" id="hero-fund-caption"></div></div><div><div class="summary-label">Средний доход / месяц</div><div class="summary-value" id="hero-monthly">—</div><div class="summary-caption" id="hero-monthly-caption"></div></div></div><p class="micro fund-formula" id="fund-formula"></p></div>
 <div class="result-body"><div class="section-heading"><h2>Расчёт по кварталам</h2><button class="info-button" data-help="tasks" type="button" aria-label="Как работают топ-задачи">i</button></div>
-<p class="micro" style="margin-bottom:16px">Введите план и факт актированной выручки и количество контрактов. Незаключённые контракты сами переходят в следующий квартал, и цена каждой задачи там падает.</p>
+<p class="micro" style="margin-bottom:16px">Введите план и факт выручки и количество контрактов. Подтверждённые исключения уменьшают план топ-задач с сохранением фонда. Срок и основание переноса задаются ниже таблицы; без указания срока незакрытые задачи переходят в следующий квартал.</p>
 <div id="rp-warnings" class="warn" role="alert"></div>
 <div class="table-responsive"><table class="table q-table" id="quarter-table"></table></div>
+<p class="micro">Ранее введённые снятия сохранены в строке «Снято без пересчёта плана». Для подтверждённой внешней причины перенесите количество в строку «Исключено по подтверждённой внешней причине», не дублируя его.</p>
+<section class="period-section" aria-labelledby="rp-transfers-title">
+<div class="section-heading"><h3 id="rp-transfers-title">Переносы топ-задач</h3></div>
+<p class="micro">Укажите, из какого квартала и в какой переносится задача. В промежуточных кварталах она не учитывается. «Подтверждённая внешняя причина» уменьшает план исходного квартала с сохранением фонда. В квартале возвращения стоимость считается заново: фонд топ-задач / план этого квартала.</p>
+<div class="table-responsive"><table class="table rp-transfer-table" id="rp-transfers-table"></table></div>
+<div class="rp-transfer-actions"><button class="action" type="button" id="rp-add-transfer">Добавить перенос</button><span class="micro">Можно выбрать квартал текущего или следующего года.</span></div>
+<p class="micro" id="rp-transfer-future" aria-live="polite"></p>
+</section>
 <section class="period-section" aria-labelledby="rp-upsell-title">
 <div class="section-heading"><h3 id="rp-upsell-title">Годовой бонус за допродажи</h3></div>
 <p class="micro" id="rp-upsell-rule">При 80% плана — 100 000 ₽, при 100% — 150 000 ₽, от 120% — 200 000 ₽. Между точками выплата растёт плавно. При выполнении до 50% включительно — 0 ₽.</p>
@@ -175,19 +184,19 @@
 <div class="info-popover" id="info-popover" role="tooltip" hidden></div>
 <section class="tab-panel" id="proposal-panel" role="tabpanel" aria-labelledby="tab-proposal" hidden><div class="edit-hint">Нажмите на текст, чтобы изменить формулировку. Изменения сохраняются в этом браузере. «Скачать с правками» создаёт HTML-копию с текущими цифрами и текстом.</div><article class="document">
 <div class="document-section"><h3 data-edit="s1-title">01. Оклад и целевой доход</h3><p data-edit="s1-text">Ориентир по окладу на 2027 год — 115–120 тыс. ₽ в месяц; индексация обсуждалась на уровне около 10%. Целевой совокупный доход при выполнении плана без допродаж — 160 тыс. ₽ в месяц (без тимлида и Сергея), то есть премия — около 40–45 тыс. ₽ в месяц. По рынку текущие предложения ниже примерно на 20%: в сопоставимых компаниях — от 150 тыс. ₽.</p></div>
-<div class="document-section"><h3 data-edit="s2-title">02. Из чего состоит премия</h3><p data-edit="rp-weights-50-50">Квартальная премия РП состоит из актированной выручки и подписанных контрактов с весами 50% / 50%. Это вариант для проверки по итогам встречи 25.11.2026. Показатели рассчитываются по текущим планам и фактам, механизм переноса топ-задач применяется по прежним правилам.</p></div>
+<div class="document-section"><h3 data-edit="s2-title">02. Из чего состоит премия</h3><p data-edit="rp-weights-50-50-20261208">Квартальная премия РП состоит из актированной выручки и подписанных контрактов с весами 50% / 50%. Это вариант для проверки по итогам встречи 25.11.2026. Показатели рассчитываются по текущим планам и фактам, для топ-задач учитываются подтверждённые корректировки плана и выбранные кварталы переноса.</p></div>
 <div class="document-section"><h3 data-edit="s3-title">03. Актированная выручка</h3><code id="live-formula-rev"></code><p data-edit="s3-text">Факт — работы выполнены и приняты заказчиком. Ниже порога часть за выручку не выплачивается, выше — пропорционально выполнению, до потолка. Для квартала с нулевым планом в калькуляторе выбирается правило: часть не выплачивается или фонд переносится на следующий квартал. Перенос предлагали на встрече, но не утвердили.</p></div>
-<div class="document-section"><h3 data-edit="rp-top-tasks-title-20261201">04. Топ-задачи</h3><code id="live-formula-tasks"></code><p data-edit="s4-text">Каждый контракт, запланированный к подписанию в квартале, — одна топ-задача. Выплата по каждой — «да / нет», без порога в процентах. Фонд блока делится на число задач квартала. Незаключённый контракт переходит в следующий квартал, где тот же фонд делится на большее число задач: каждая дешевеет, а недополученное за прошлый квартал не возвращается. Пример со встречи: фонд 10 000 ₽ на 3 задачи — по 3 333 ₽; заключён 1 контракт — 3 333 ₽; 2 переходят, в следующем квартале 3 + 2 = 5 задач по 2 000 ₽. Плановый разброс — 4–7 задач на квартал, минимум 2.</p></div>
+<div class="document-section"><h3 data-edit="rp-top-tasks-title-20261201">04. Топ-задачи</h3><code id="live-formula-tasks"></code><p data-edit="s4-text-20261208">Каждый контракт, запланированный к подписанию в квартале, — одна топ-задача. Выплата за заключённый контракт рассчитывается по цене задачи; минимального процента выполнения по этому блоку нет. Цена = фонд топ-задач / план после подтверждённых корректировок. Подтверждённые внешние причины уменьшают план с сохранением фонда. Невыполненная задача без подтверждённой внешней причины даёт 0 и не уменьшает расчётный план. Если после корректировки задач не осталось, премия блока равна 0.</p></div>
 <div class="document-section" id="rp-transfer-rules">
 <h3 data-edit="rp-transfer-rules-title-20261201">05. Правила переноса</h3>
-<p data-edit="rp-transfer-standard-20261201"><strong>Обычный перенос.</strong> Незаключённые контракты переходят в следующий квартал и добавляются к его новым задачам. Квартальный фонд делится на общее число задач до согласованных исключений. Стоимость задачи в новом квартале пересчитывается; недополученная премия за предыдущий квартал не компенсируется.</p>
+<p data-edit="rp-transfer-standard-20261201-20261208"><strong>Выбор периода.</strong> Для переноса выбирается конкретный более поздний квартал текущего или следующего года. Например, задача из I квартала может попасть сразу в IV: во II и III кварталах она не учитывается. Если срок не выбран, незакрытая задача автоматически переходит в следующий квартал.</p>
 <p data-edit="rp-transfer-grounds-20261201"><strong>Объективные причины.</strong> Основание для рассмотрения — официальный отказ региона от контрактования, в том числе из-за отсутствия бюджета, либо изменение стратегического плана выручки, утверждённое руководством. Подтверждение — официальное письмо или согласованное изменение плана.</p>
 <p data-edit="rp-transfer-approval-20261201"><strong>Порядок оформления.</strong> РП подаёт запрос с причиной, подтверждением и предлагаемым действием: перенос или исключение задачи. Запрос согласуют последовательно коммерческий директор (КД), затем операционный директор (ОД). Срок решения — три рабочих дня с момента запроса, до закрытия квартала.</p>
-<p data-edit="rp-transfer-removal-20261201"><strong>Исключение задачи.</strong> При согласованном исключении премия за эту задачу не выплачивается, задача не переходит в следующий квартал, а цена остальных задач не увеличивается. Например, при фонде 48 000 ₽ на три задачи каждая стоит 16 000 ₽; после исключения одной задачи оставшиеся по-прежнему стоят по 16 000 ₽.</p>
-<p data-edit="rp-transfer-calculator-20261201"><strong>Отражение в калькуляторе.</strong> Согласованное исключение указывается в строке «Снято с плана». Незакрытые и не исключённые задачи переносятся автоматически по общим правилам. Отдельного режима переноса с сохранением первоначальной стоимости задачи в текущем калькуляторе нет.</p>
+<p data-edit="rp-transfer-removal-20261201-20261208"><strong>Подтверждённая внешняя причина.</strong> При согласованном исключении или переносе по подтверждённой внешней причине задача убирается из расчётного плана исходного квартала, а фонд сохраняется. Например, из пяти задач одну исключили, четыре выполнили — РП получает полный фонд топ-задач. При окончательном исключении задача больше не появляется в плане.</p>
+<p data-edit="rp-transfer-calculator-20261201-20261208"><strong>Отражение в калькуляторе.</strong> Окончательное исключение по внешней причине указывается в строке «Исключено по подтверждённой внешней причине». Для обычного снятия используется строка «Снято без пересчёта плана»: эта задача даёт 0 и не увеличивает цену остальных. Переносы задаются в отдельном блоке с кварталом назначения и основанием. В квартале возвращения задача включается в общий план, а её цена рассчитывается по обычной схеме: фонд топ-задач этого квартала / его расчётный план. Первоначальная стоимость не сохраняется.</p>
 <p data-edit="rp-transfer-register-20261201"><strong>Учёт задач.</strong> В реестре необходимо фиксировать код задачи, РП, регион, плановый квартал, сумму контракта, статус, факт подписания и основание переноса или исключения. Закрытие отмечается один раз по коду задачи. Отдельный реестр и его автоматическая связь с калькулятором пока не реализованы.</p>
 </div>
-<div class="document-section"><h3 data-edit="rp-upsell-title-20261201">06. Допродажи</h3><p data-edit="rp-upsell-approved-caps">Годовой бонус за допродажи зависит от выполнения индивидуального плана выручки. До 50% включительно — 0 ₽. От 50% до 80% бонус плавно растёт от 0 до 100 000 ₽. От 80% до 120% каждый процентный пункт добавляет 2 500 ₽. При 100% — 150 000 ₽. Максимум — 200 000 ₽ при выполнении от 120%. Выплата производится разово по итогам года.</p><p class="budget-note" id="proposal-upsell-live"></p><p data-edit="rp-percent-rule-20261201">В калькуляторе также доступна процентная модель годового бонуса без потолка: каждый участок выручки оплачивается по своей ставке. При плане 15 млн ₽ и ставках 2%, 1%, 0,5%, 0,1% бонус до корректировки составляет 150 000 ₽ при 100%, 210 000 ₽ при 120%, 255 000 ₽ при 150%, 292 500 ₽ при 200% и 300 000 ₽ при 250%. Итог зависит от выбранной в калькуляторе модели.</p><p data-edit="rp-review-losses">В расчёт можно включить подтверждённые потери по закреплённым регионам, включая санкции заказчика и неучтённые расходы при подготовке КП или ТЗ. При установленной ответственности РП предлагается учитывать полную подтверждённую сумму. По смешанным причинам КД и ОД согласуют сумму отдельно. Годовой бонус к выплате равен рассчитанному бонусу за вычетом согласованной суммы потерь, минимум 0 ₽.</p></div>
+<div class="document-section"><h3 data-edit="rp-upsell-title-20261201">06. Допродажи</h3><p data-edit="rp-upsell-approved-caps">Годовой бонус за допродажи зависит от выполнения индивидуального плана выручки. До 50% включительно — 0 ₽. От 50% до 80% бонус плавно растёт от 0 до 100 000 ₽. От 80% до 120% каждый процентный пункт добавляет 2 500 ₽. При 100% — 150 000 ₽. Максимум — 200 000 ₽ при выполнении от 120%. Выплата производится разово по итогам года.</p><p class="budget-note" id="proposal-upsell-live"></p><p data-edit="rp-percent-rule-20261201-20261208">В процентной модели без потолка порог более 50% плана — условие выплаты, а не вычет из выручки. После достижения порога базовая ставка начисляется на весь факт до 120% плана. Ставки следующих ступеней применяются только к превышению соответствующих границ. При плане 15 млн ₽ и ставках 2%, 1%, 0,5%, 0,1% бонус до корректировки составляет 300 000 ₽ при 100%, 360 000 ₽ при 120%, 405 000 ₽ при 150%, 442 500 ₽ при 200% и 450 000 ₽ при 250%. Согласованная сетка с потолком 200 000 ₽ сохранена отдельным вариантом.</p><p data-edit="rp-review-losses-20261208">Подтверждённые потери учитываются по пяти общим категориям: санкции заказчика; неучтённые обязательства в КП или ТЗ; затраты на исправление ошибок; потери из-за нарушений сроков и документов; другие документально подтверждённые прямые потери с установленной ответственностью РП. Учитывается согласованная КД и ОД сумма. Годовой бонус к выплате равен рассчитанному бонусу за вычетом этой суммы, минимум 0 ₽.</p></div>
 <div class="document-section"><h3 data-edit="rp-quality-title-20261201">07. Показатели качества</h3><p data-edit="s6-text">Показатели качества из прежней модели (готовность этапов к приёмке, продление ТП, использование платформы и др.) остаются в оценке работы РП и в деньги не переводятся, поэтому в калькуляторе их нет.</p></div>
 </article></section>
 <section id="grades-workspace" class="tab-panel" role="tabpanel" aria-labelledby="tab-grades" hidden>
@@ -478,6 +487,8 @@
   state.upsell.model=state.upsell.model==='percent'?'percent':'schedule';
   state.upsell.rates={base:2,next:1,high:0.5,above:0.1,...state.upsell.rates};
   state.upsell.annual.losses=Number.isFinite(state.upsell.annual.losses)?Math.max(0,state.upsell.annual.losses):0;
+  state.quarters.forEach(q=>{if(!Number.isFinite(q.tasksExcused))q.tasksExcused=0;});
+  state.taskTransfers=Array.isArray(state.taskTransfers)?state.taskTransfers:[];
   doc.data.calc=state;
 
   const help={
@@ -485,8 +496,8 @@
     bonus:['Премиальный фонд','Фонд — премия за квартал при 100% по всем частям. «От целевого дохода»: фонд = (целевой доход − оклад) × 3. При цели 160 000 ₽ и окладе 120 000 ₽ — 120 000 ₽ за квартал. «% от трёх окладов»: фонд = оклад × 3 × ставка / 100.'],
     weights:['Веса в премии','Проверяем вариант с равными долями актированной выручки и подписанных контрактов — 50% / 50%. Меняете один вес — второй подстраивается сам, чтобы сумма была 100%.'],
     threshold:['Порог и потолок по выручке','Порог — минимальное выполнение плана актированной выручки, с которого платится часть за выручку. Потолок — максимум, учитываемый при перевыполнении. Пример при пороге 50% и потолке 120%: 40% → 0; 90% → 90% части; 150% → 120% части. «Если план 0» — предложение со встречи: фонд пустого квартала переносится на следующий. Оно не утверждено, поэтому вынесено в выбор.'],
-    tasks:['Топ-задачи','Топ-задача — контракт, который должен быть подписан в квартале. Цена задачи = фонд топ-задач / (новые + перенесённые до снятия). Снятие задачи сохраняет цену остальных и уменьшает выплату на её стоимость. Премия = цена × заключённые. Незаключённые переходят в следующий квартал и делят его фонд, поэтому цена каждой падает, а недополученное не возвращается. «Снято с плана» — регион отказался совсем.'],
-    upsell:['Годовой бонус за допродажи','Согласованная сетка даёт 150 000 ₽ при 100% и максимум 200 000 ₽. Процентная модель для согласования начисляет бонус на части выручки от 50% плана по регрессивным ставкам. Подтверждённые потери уменьшают рассчитанный бонус до минимальной выплаты 0 ₽. Введите только согласованную сумму по результатам разбора.'],
+    tasks:['Топ-задачи','Цена задачи = фонд топ-задач / план после подтверждённых исключений и переносов по внешним причинам. Без подтверждения задача остаётся в расчётном плане и даёт 0 при невыполнении. При подтверждённом исключении фонд сохраняется, но задача удаляется из плана. Если после корректировки задач нет, премия этого блока равна 0. Для переноса выберите квартал и основание ниже таблицы. В квартале возвращения применяется обычная цена нового квартала, исходная цена не сохраняется.'],
+    upsell:['Годовой бонус за допродажи','Согласованная сетка даёт 150 000 ₽ при 100% и максимум 200 000 ₽. Процентная модель начисляет бонус при выполнении более 50% плана: базовая ставка — на весь факт до 120% плана, следующие ставки — на превышение границ. Подтверждённые потери уменьшают рассчитанный бонус до минимальной выплаты 0 ₽. Введите только согласованную сумму по результатам разбора.'],
     annual:['Итог за год','Годовой доход = оклад × 12 + премии четырёх кварталов + бонусы за допродажи. Среднемесячный = годовой / 12.']
   };
 
@@ -509,7 +520,7 @@
     if(ratio!==null&&ratio>0.5){
       if(u.model==='percent'){
         const rate=key=>Math.min(100,Math.max(0,n(u.rates[key])))/100;
-        gross=(Math.min(revenue,plan*1.2)-plan*0.5)*rate('base');
+        gross=Math.min(revenue,plan*1.2)*rate('base');
         gross+=Math.max(0,Math.min(revenue,plan*1.5)-plan*1.2)*rate('next');
         gross+=Math.max(0,Math.min(revenue,plan*2)-plan*1.5)*rate('high');
         gross+=Math.max(0,revenue-plan*2)*rate('above');
@@ -540,7 +551,9 @@
     const wSum=n(s.weights.revenue)+n(s.weights.tasks)+wInd;
     const revBase=fund*n(s.weights.revenue)/100,taskBase=fund*n(s.weights.tasks)/100;
     const indPaid=active.reduce((a,m)=>a+fund*n(m.weight)/100*Math.max(0,Math.min(1,n(m.performance)/100)),0);
-    let carryTasks=0,carryRev=0;
+    const incoming=Array(8).fill(0),transferResults=[];
+    const count=value=>Math.max(0,Math.floor(n(value)));
+    let carryRev=0;
     const quarters=s.quarters.map((q,i)=>{
       const revFund=revBase+carryRev;carryRev=0;
       let ratio=null,k=0,revPaid=0,revNote='';
@@ -551,20 +564,35 @@
         revPaid=revFund*k;
       }else if(s.revenue.zeroPlan==='carry'&&i<3){carryRev=revFund;revNote='план 0 · фонд перенесён';}
       else revNote='план 0 · не выплачивается';
-      const carried=carryTasks;
-      const planned=Math.max(0,n(q.tasksNew)+carried);
-      const open=Math.max(0,planned-n(q.tasksRemoved));
-      const done=Math.min(open,Math.max(0,n(q.tasksDone)));
-      const price=planned>0?taskBase/planned:0;
+      const carried=incoming[i];
+      const planned=count(q.tasksNew)+carried;
+      const removed=Math.min(planned,count(q.tasksRemoved));
+      const excused=Math.min(planned-removed,count(q.tasksExcused));
+      const available=planned-removed-excused;
+      const done=Math.min(available,count(q.tasksDone));
+      let pending=available-done,transferred=0,objectiveTransfers=0;
+      (s.taskTransfers||[]).forEach((transfer,index)=>{
+        if(Number(transfer.from)!==i)return;
+        const destination=Number(transfer.to),requested=count(transfer.count);
+        const valid=Number.isInteger(destination)&&destination>i&&destination<8;
+        const moved=valid?Math.min(pending,requested):0;
+        pending-=moved;transferred+=moved;
+        if(transfer.objective===true)objectiveTransfers+=moved;
+        if(moved)incoming[destination]+=moved;
+        transferResults.push({index,from:i,to:destination,requested,moved,valid});
+      });
+      incoming[i+1]+=pending;
+      const adjustedPlan=planned-excused-objectiveTransfers;
+      const open=available-transferred;
+      const price=adjustedPlan>0?taskBase/adjustedPlan:0;
       const taskPaid=done*price;
-      carryTasks=open-done;
       const premium=revPaid+taskPaid+indPaid;
-      return {revFund,ratio,k,revPaid,revNote,carried,open,done,price,taskPaid,indPaid,premium,salary3:salary*3,total:salary*3+premium,doneOver:n(q.tasksDone)>open};
+      return {revFund,ratio,k,revPaid,revNote,carried,planned,removed,excused,transferred,objectiveTransfers,adjustedPlan,open,done,price,taskPaid,indPaid,premium,salary3:salary*3,total:salary*3+premium,doneOver:count(q.tasksDone)>available,removedOver:count(q.tasksRemoved)+count(q.tasksExcused)>planned};
     });
     const sum=k=>quarters.reduce((a,q)=>a+q[k],0);
-    const year={salary:salary*12,revenue:sum('revPaid'),tasks:sum('taskPaid'),ind:sum('indPaid'),premium:sum('premium'),upsell:annualUpsell(s.upsell).bonus,tasksLeft:carryTasks,revLost:carryRev};
+    const year={salary:salary*12,revenue:sum('revPaid'),tasks:sum('taskPaid'),ind:sum('indPaid'),premium:sum('premium'),upsell:annualUpsell(s.upsell).bonus,tasksLeft:incoming.slice(4).reduce((a,b)=>a+b,0),revLost:carryRev};
     year.total=year.salary+year.premium+year.upsell;year.monthly=year.total/12;
-    return {salary,base,target,fund,revBase,taskBase,wInd,wSum,active,quarters,year};
+    return {salary,base,target,fund,revBase,taskBase,wInd,wSum,active,quarters,year,transferResults,futureTasks:incoming.slice(4)};
   }
 
   function upsellText(u){
@@ -589,9 +617,25 @@
     const group=t=>'<tr class="row-group"><th colspan="5">'+t+'</th></tr>';
     $('#quarter-table').innerHTML=head+'<tbody>'
       +group('Актированная выручка')+inRow('revPlan','План, ₽',100000)+inRow('revFact','Факт, ₽',100000)+outRow('revK','Выполнение')+outRow('revPaid','Премия за выручку')
-      +group('Топ-задачи · подписанные контракты')+inRow('tasksNew','Новые контракты в плане, шт.',1)+outRow('carried','Перенесено из прошлого квартала')+inRow('tasksRemoved','Снято с плана, шт.',1,'согласованное исключение; цена остальных задач сохраняется')+outRow('open','Всего задач в квартале')+inRow('tasksDone','Заключено, шт.',1)+outRow('price','Цена одной задачи')+outRow('taskPaid','Премия за топ-задачи')
+      +group('Топ-задачи · подписанные контракты')+inRow('tasksNew','Новые контракты в плане, шт.',1)+outRow('carried','Поступило из предыдущих кварталов')
+      +inRow('tasksRemoved','Снято без пересчёта плана, шт.',1,'нет подтверждённой внешней причины; выплата за задачу — 0')
+      +inRow('tasksExcused','Исключено по подтверждённой внешней причине, шт.',1,'уменьшает расчётный план; фонд сохраняется; задача не переносится')
+      +outRow('transferred','Перенесено в выбранные периоды')+outRow('objectiveTransfers','Из них по подтверждённой внешней причине')
+      +outRow('adjustedPlan','План для расчёта стоимости')+outRow('open','Задач к выполнению в квартале')+inRow('tasksDone','Заключено, шт.',1)+outRow('price','Цена одной задачи')+outRow('taskPaid','Премия за топ-задачи')
       +group('Итог квартала')+outRow('premium','Квартальная премия','strong')+outRow('salary3','Оклад за 3 месяца')+outRow('total','Доход за квартал','strong')
       +'</tbody>';
+  }
+
+  const transferPeriod=index=>QN[index%4]+(index>=4?' следующего года':'');
+  function renderTransfers(){
+    $('#rp-transfers-table').innerHTML='<thead><tr><th>Из квартала</th><th>В квартал</th><th>Задач, шт.</th><th>Основание</th><th>Результат</th><th></th></tr></thead><tbody>'
+      +state.taskTransfers.map((transfer,index)=>{
+        const path='taskTransfers.'+index+'.';
+        const from='<select class="form-select" data-s="'+path+'from" data-num data-rerender aria-label="Исходный квартал переноса '+(index+1)+'">'+QN.map((label,i)=>'<option value="'+i+'">'+label+'</option>').join('')+'</select>';
+        const to='<select class="form-select" data-s="'+path+'to" data-num aria-label="Квартал назначения переноса '+(index+1)+'">'+Array.from({length:8},(_,i)=>i).filter(i=>i>Number(transfer.from)).map(i=>'<option value="'+i+'">'+transferPeriod(i)+'</option>').join('')+'</select>';
+        const reason='<select class="form-select" data-s="'+path+'objective" data-bool aria-label="Основание переноса '+(index+1)+'"><option value="false">Без подтверждения / в зоне ответственности РП</option><option value="true">Подтверждённая внешняя причина</option></select>';
+        return '<tr><td>'+from+'</td><td>'+to+'</td><td class="transfer-count">'+numInput(path+'count',1,'Количество задач в переносе '+(index+1))+'</td><td>'+reason+'</td><td id="rp-transfer-status-'+index+'" class="micro"></td><td><button class="icon-btn" type="button" data-remove-transfer="'+index+'" aria-label="Удалить перенос '+(index+1)+'">×</button></td></tr>';
+      }).join('')+'</tbody>';
   }
 
   function enhance(){
@@ -619,7 +663,7 @@
       else el.value=typeof v==='number'&&!Number.isFinite(v)?'':(v??'');
     });
   }
-  function renderStructure(){enhance();sync();}
+  function renderStructure(){renderTransfers();enhance();sync();}
   function save(){doc.data.calc=state;doc.persist();}
 
   function update(changedField){
@@ -649,7 +693,17 @@
     const warns=[];
     if(wBad)warns.push('Сумма весов '+num(r.wSum)+'%, а должна быть 100%.');
     if(s.bonus.mode==='target'&&r.target<=r.salary)warns.push('Целевой доход не больше оклада — премиальный фонд равен 0.');
-    r.quarters.forEach((q,i)=>{if(q.doneOver)warns.push(QN[i]+': заключено больше, чем задач в квартале — учтено '+q.open+'.');});
+    r.quarters.forEach((q,i)=>{
+      if(q.doneOver)warns.push(QN[i]+': заключено больше, чем доступных задач — учтено '+q.done+'.');
+      if(q.removedOver)warns.push(QN[i]+': число исключений больше исходного плана; учтены только задачи в плане.');
+    });
+    r.transferResults.forEach(t=>{
+      const el=$('#rp-transfer-status-'+t.index);
+      if(el)el.textContent=t.valid?'Учтено '+t.moved+' из '+t.requested:'Выберите более поздний квартал';
+      if(!t.valid&&t.requested)warns.push('Перенос '+(t.index+1)+': квартал назначения должен быть позже исходного.');
+      else if(t.moved<t.requested)warns.push('Перенос '+(t.index+1)+': доступно только '+t.moved+' незакрытых задач из '+t.requested+'. Выполненные и исключённые задачи повторно не переносятся.');
+    });
+    $('#rp-transfer-future').textContent=r.futureTasks.some(Boolean)?'На следующий год перенесено: '+r.futureTasks.map((count,i)=>count?QN[i]+' — '+count+' шт.':'').filter(Boolean).join('; ')+'. Эти задачи не входят в выплаты текущего года.':'На следующий год задач не перенесено.';
     if(n(s.revenue.cap)<100)warns.push('Потолок по выручке меньше 100%.');
     $('#rp-warnings').innerHTML=warns.map(esc).join('<br>');
     r.quarters.forEach((q,i)=>{
@@ -658,6 +712,7 @@
       set('revK',(q.ratio===null?'—':pct(q.ratio))+note(q.revNote||(q.ratio!==null?'коэффициент '+pct(q.k):'')));
       set('revPaid',money(q.revPaid)+note('фонд '+money(q.revFund)));
       set('carried',num(q.carried));set('open',num(q.open));
+      ['transferred','objectiveTransfers','adjustedPlan'].forEach(key=>set(key,num(q[key])));
       set('price',money(q.price));set('taskPaid',money(q.taskPaid)+note(q.done+' из '+q.open));
       set('premium',money(q.premium));set('salary3',money(q.salary3));set('total',money(q.total));
     });
@@ -667,13 +722,13 @@
     $('#rp-upsell-gross').textContent=money(annual.gross);
     $('#rp-upsell-bonus').textContent=money(annual.bonus);
     $('#rp-upsell-rule').textContent=u.model==='percent'
-      ?'Вариант к согласованию. От 50% до 120% плана — '+num(u.rates.base)+'%, от 120% до 150% — '+num(u.rates.next)+'%, от 150% до 200% — '+num(u.rates.high)+'%, свыше 200% — '+num(u.rates.above)+'% от выручки соответствующей ступени.'
+      ?'При выполнении более 50% плана: на весь факт до 120% плана — '+num(u.rates.base)+'%, от 120% до 150% — '+num(u.rates.next)+'%, от 150% до 200% — '+num(u.rates.high)+'%, свыше 200% — '+num(u.rates.above)+'% от выручки соответствующей ступени.'
       :'При 80% плана — 100 000 ₽, при 100% — 150 000 ₽, от 120% — 200 000 ₽. Между точками выплата растёт плавно. При выполнении до 50% включительно — 0 ₽.';
     $('#rp-upsell-note').textContent=annual.ratio===null?'Укажите индивидуальный годовой план больше нуля.':'Подтверждённые потери для расчёта · '+money(annual.losses)+'. Разовая выплата по итогам года.';
     $('#annual-results').innerHTML='<div class="annual-figure"><span>Годовой бонус за допродажи</span><strong>'+money(y.upsell)+'</strong></div><div class="annual-figure"><span>Годовой доход</span><strong>'+money(y.total)+'</strong></div><div class="annual-figure"><span>Среднемесячный доход</span><strong>'+money(y.monthly)+'</strong></div>';
     const g=id=>document.getElementById(id);
     g('live-formula-rev').textContent='Премия за выручку = фонд × '+num(s.weights.revenue)+'% × K; K = 0, если факт / план < '+num(s.revenue.threshold)+'%, иначе min(факт / план; '+num(s.revenue.cap)+'%)';
-    g('live-formula-tasks').textContent='Цена задачи = фонд × '+num(s.weights.tasks)+'% / (новые + перенесённые до снятия); премия = цена × заключённые. Исключённые задачи не увеличивают цену оставшихся.';
+    g('live-formula-tasks').textContent='Цена задачи = фонд × '+num(s.weights.tasks)+'% / (новые + поступившие − подтверждённые исключения − подтверждённые переносы из квартала); премия = цена × заключённые. Без подтверждения план не уменьшается. В квартале возвращения задача считается по новой цене этого квартала.';
     g('proposal-upsell-live').textContent='Сейчас: '+upsellText(u)+'.';
   }
 
@@ -692,11 +747,15 @@
     let v;
     if(el.type==='checkbox')v=el.checked;
     else if(el.type==='number')v=el.value===''?NaN:Number(el.value);
+    else if(el.tagName==='SELECT'&&el.hasAttribute('data-bool'))v=el.value==='true';
     else if(el.tagName==='SELECT'&&el.hasAttribute('data-num'))v=Number(el.value);
     else v=el.value;
     const path=el.dataset.s;
     if(path==='bonus.target'&&Number.isFinite(v))v-=salaryInputs(state.salary).targetOffset;
+    if(/^quarters\.\d+\.tasks(New|Removed|Excused|Done)$/.test(path)||/^taskTransfers\.\d+\.count$/.test(path))v=Math.max(0,Math.floor(Number.isFinite(v)?v:0));
     setP(state,path,v);
+    const sourceChange=/^taskTransfers\.(\d+)\.from$/.exec(path);
+    if(sourceChange){const transfer=state.taskTransfers[Number(sourceChange[1])];if(Number(transfer.to)<=Number(v))transfer.to=Number(v)+1;}
     balanceWeights(path);
     if(el.dataset.rerender)renderStructure();
     update(path);save();
@@ -710,7 +769,13 @@
   root.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.dataset.stepDirection){e.preventDefault();stepNumber(t.closest('.number-control').querySelector('input'),Number(t.dataset.stepDirection));return;}
-
+    if(t.id==='rp-add-transfer'){
+      state.taskTransfers.push({from:0,to:1,count:0,objective:false});
+      renderStructure();update();save();
+    }else if(t.hasAttribute('data-remove-transfer')){
+      state.taskTransfers.splice(Number(t.dataset.removeTransfer),1);
+      renderStructure();update();save();
+    }
   });
 
   const popup=document.getElementById('info-popover');let activeHelp=null,pinned=false,hideTimer;
@@ -1344,13 +1409,13 @@ window.createRoleCalc=function(cfg){
     const atPlan=models.rp.annualAtPlan();
     const rate=value=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(value)+'%';
     const formula=percent
-      ?(plan>0?'План из калькулятора РП: '+money(plan)+'. При 100% выполнения: ('+money(plan)+' − 50% плана) × '+rate(upsell.rates.base)+' = '+money(atPlan)+'.':'Для расчёта введите годовой план допродаж в калькуляторе РП или задайте годовую премию вручную в строке сотрудника.')
+      ?(plan>0?'План из калькулятора РП: '+money(plan)+'. При 100% выполнения: '+money(plan)+' × '+rate(upsell.rates.base)+' = '+money(atPlan)+'.':'Для расчёта введите годовой план допродаж в калькуляторе РП или задайте годовую премию вручную в строке сотрудника.')
       :'При 100% выполнения — 150 000 ₽ по согласованной сетке. Это фиксированная точка шкалы, она не рассчитывается из суммы плана. Максимум — 200 000 ₽ при выполнении от 120%.';
     const growth=percent
-      ?'Выше 100% бонус продолжает расти без потолка. Ставки применяются к отдельным частям выручки: от 50 до 120% плана — '+rate(upsell.rates.base)+', от 120 до 150% — '+rate(upsell.rates.next)+', от 150 до 200% — '+rate(upsell.rates.high)+', выше 200% — '+rate(upsell.rates.above)+'. Процентная модель требует повторного согласования.'
-      :'Для проверки предложения Олега выберите «Процентная модель · к согласованию» в разделе годового бонуса калькулятора РП.';
+      ?'Порог более 50% — условие выплаты, он не вычитается из факта. Выше 100% бонус продолжает расти без потолка. Ставки: на весь факт до 120% плана — '+rate(upsell.rates.base)+', от 120 до 150% — '+rate(upsell.rates.next)+', от 150 до 200% — '+rate(upsell.rates.high)+', выше 200% — '+rate(upsell.rates.above)+'.'
+      :'Для проверки предложения Олега выберите «Процентная модель без потолка» в разделе годового бонуса калькулятора РП.';
     document.getElementById('budget-rp-annual-info').innerHTML='<h3>Годовая премия РП в бюджете</h3>'
-      +'<p><strong>Выбрано: '+(percent?'процентная модель без потолка · к согласованию':'согласованная сетка с потолком')+'</strong></p>'
+      +'<p><strong>Выбрано: '+(percent?'процентная модель без потолка':'согласованная сетка с потолком')+'</strong></p>'
       +'<p class="micro">'+formula+'</p><p class="micro">'+growth+'</p>'
       +'<p class="micro">Этот бюджет показывает 100% выполнения, а не максимальную выплату при перевыполнении. План и ставки берутся из калькулятора РП и используются для всех строк РП B2G без ручной суммы. Для личного плана сотрудника укажите рассчитанный годовой бонус вручную. Значение с пометкой «Вручную» не меняется при переключении модели. Для РП уникальных проектов обе премии всегда вводятся вручную. Потери в плановый бюджет при 100% не включены.</p>';
   }
